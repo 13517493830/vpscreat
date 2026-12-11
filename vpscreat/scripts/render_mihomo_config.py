@@ -1,4 +1,7 @@
 import pathlib
+import re
+from ipaddress import ip_address
+from uuid import UUID
 
 
 ROOT = pathlib.Path.cwd()
@@ -17,15 +20,23 @@ def parse_env(path):
 
 def main():
     data = parse_env(ENV_FILE)
-    required = ["VPS_IP", "PORT", "UUID", "PUBLIC_KEY", "SHORT_ID", "SERVER_NAME"]
-    missing = [key for key in required if not data.get(key)]
-    if missing:
-        raise SystemExit(f"Missing values: {', '.join(missing)}")
-
     output_dir = ROOT / "outputs"
     output_dir.mkdir(exist_ok=True)
-    output = output_dir / f"mihomo-client-{data['VPS_IP']}.yaml"
-    output.write_text(f"""mixed-port: 7890
+    content = render(data)
+    output = output_dir / f"mihomo-client-{data['VPS_IP'].replace(':', '-')}.yaml"
+    output.write_text(content, encoding="utf-8")
+    print(output)
+
+
+def render(data):
+    ip_address(data["VPS_IP"])
+    UUID(data["UUID"])
+    if not (1 <= int(data["PORT"]) <= 65535
+            and re.fullmatch(r"[A-Za-z0-9_-]{43}", data["PUBLIC_KEY"])
+            and re.fullmatch(r"(?:[a-fA-F0-9]{2}){1,8}", data["SHORT_ID"])
+            and re.fullmatch(r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", data["SERVER_NAME"])):
+        raise ValueError("服务器返回的节点参数无效。")
+    return f"""mixed-port: 7890
 allow-lan: false
 mode: rule
 log-level: info
@@ -88,7 +99,7 @@ proxies:
     client-fingerprint: chrome
     reality-opts:
       public-key: {data['PUBLIC_KEY']}
-      short-id: {data['SHORT_ID']}
+      short-id: "{data['SHORT_ID']}"
 
 proxy-groups:
   - name: PROXY
@@ -121,8 +132,7 @@ rules:
   - IP-CIDR,224.0.0.0/4,DIRECT,no-resolve
   - GEOIP,CN,DIRECT,no-resolve
   - MATCH,PROXY
-""", encoding="utf-8")
-    print(output)
+"""
 
 
 if __name__ == "__main__":

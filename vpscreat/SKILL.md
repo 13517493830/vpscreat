@@ -44,18 +44,16 @@ curl -4 -s https://api.ipify.org
 
 Verify root access, SSH port, free port 443, disk/memory, and public IP.
 
-4. Upload and run `scripts/install-xray-reality.sh`.
+4. Upload and run `scripts/install-xray-reality.sh` inside the SSH session. The standalone Windows app and its download instructions are at https://github.com/13517493830/vpscreat .
 
-The script installs base packages, sets timezone, enables BBR, installs Xray-core, writes VLESS Reality config, opens SSH and 443 in UFW, enables fail2ban, restarts Xray, and writes `/root/xray-reality-client.env`.
+The script checks for existing services, installs Xray-core, configures VLESS Reality, preserves the session's SSH port in active UFW, verifies a proxied HTTPS request and writes `/root/xray-reality-client.env`.
 
 5. Verify:
 
 ```bash
 systemctl is-active xray
 ufw status verbose
-lsof -nP -iTCP:443 -sTCP:LISTEN
-sysctl net.ipv4.tcp_congestion_control
-fail2ban-client ping
+ss -lntp 'sport = :443'
 ```
 
 6. Download `/root/xray-reality-client.env` to `.secrets/xray-reality-client.env`.
