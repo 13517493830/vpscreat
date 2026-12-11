@@ -1,0 +1,16 @@
+name: Verify server installer
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install on loopback and verify authenticated HTTPS
+        run: |
+          sudo env LISTEN_IP=127.0.0.1 bash vpscreat/scripts/install-xray-reality.sh 24222
+          sudo sha256sum /root/xray-reality-client.env > "$RUNNER_TEMP/before"
+          sudo env LISTEN_IP=127.0.0.1 bash vpscreat/scripts/install-xray-reality.sh 24222
+          sudo sha256sum --check "$RUNNER_TEMP/before"
